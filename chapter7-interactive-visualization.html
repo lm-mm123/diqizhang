@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>第7章交互式数据可视化 - 三维图表、动画与地图</title>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', '微软雅黑', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            font-size: 2.5em;
+            margin-bottom: 15px;
+            font-weight: 700;
+        }
+        
+        .subtitle {
+            color: #7f8c8d;
+            font-size: 1.2em;
+            margin-bottom: 20px;
+        }
+        
+        .controls {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+        }
+        
+        .control-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .control-item {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        label {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #2c3e50;
+            font-size: 0.95em;
+        }
+        
+        select, input[type="number"], input[type="color"] {
+            padding: 12px;
+            border: 2px solid #e1e8ed;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            background: white;
+        }
+        
+        select:focus, input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .chart-selector {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .chart-option {
+            background: white;
+            border: 2px solid #e1e8ed;
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .chart-option:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.2);
+        }
+        
+        .chart-option.selected {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: #667eea;
+        }
+        
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(600px, 1fr));
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .chart-container {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+            min-height: 450px;
+        }
+        
+        .chart-title {
+            font-size: 1.3em;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #2c3e50;
+            text-align: center;
+        }
+        
+        .plotly-chart {
+            width: 100%;
+            height: 400px;
+        }
+        
+        .data-editor {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+        }
+        
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        
+        .data-table th, .data-table td {
+            border: 1px solid #e1e8ed;
+            padding: 12px;
+            text-align: center;
+        }
+        
+        .data-table th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: 600;
+        }
+        
+        .data-table input {
+            width: 100%;
+            border: none;
+            padding: 8px;
+            text-align: center;
+            background: transparent;
+        }
+        
+        .data-table input:focus {
+            background: #f8f9fa;
+            outline: 2px solid #667eea;
+            border-radius: 4px;
+        }
+        
+        .stats-panel {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+        }
+        
+        .stat-item {
+            text-align: center;
+            padding: 15px;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 8px;
+        }
+        
+        .stat-value {
+            font-size: 1.5em;
+            font-weight: 700;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            font-size: 0.9em;
+            color: #6c757d;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+        
+        button.secondary {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            color: #495057;
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+        
+        @media (max-width: 768px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .control-group {
+                grid-template-columns: 1fr;
+            }
+            
+            .chart-selector {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>第7章交互式数据可视化</h1>
+            <div class="subtitle">三维图表、动画与地图 - 基于教材第7章的完整实现</div>
+        </header>
+        
+        <section class="controls">
+            <div class="control-group">
+                <div class="control-item">
+                    <label for="themeSelect">🎨 主题选择</label>
+                    <select id="themeSelect">
+                        <option value="default">默认主题</option>
+                        <option value="dark">深色主题</option>
+                        <option value="blue">蓝色主题</option>
+                        <option value="green">绿色主题</option>
+                    </select>
+                </div>
+                
+                <div class="control-item">
+                    <label for="fontSelect">🔤 字体选择</label>
+                    <select id="fontSelect">
+                        <option value="'Microsoft YaHei', sans-serif">微软雅黑</option>
+                        <option value="'SimSun', serif">宋体</option>
+                        <option value="'SimHei', sans-serif">黑体</option>
+                        <option value="'KaiTi', serif">楷体</option>
+                        <option value="Arial, sans-serif">Arial</option>
+                        <option value="'Times New Roman', serif">Times New Roman</option>
+                    </select>
+                </div>
+                
+                <div class="control-item">
+                    <label for="animationSpeed">⚡ 动画速度</label>
+                    <select id="animationSpeed">
+                        <option value="0">无动画</option>
+                        <option value="500">快速</option>
+                        <option value="1000" selected>正常</option>
+                        <option value="2000">缓慢</option>
+                    </select>
+                </div>
+                
+                <div class="control-item">
+                    <label for="colorScheme">🎨 配色方案</label>
+                    <select id="colorScheme">
+                        <option value="default">默认配色</option>
+                        <option value="rainbow">彩虹配色</option>
+                        <option value="ocean">海洋配色</option>
+                        <option value="sunset">日落配色</option>
+                        <option value="forest">森林配色</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+        
+        <section class="controls">
+            <h3 style="margin-bottom: 20px; color: #2c3e50;">📊 选择要显示的图表</h3>
+            <div class="chart-selector">
+                <div class="chart-option selected" data-chart="scatter3d">
+                    <h4>3D散点图</h4>
+                    <p>mplot3d概述 - 三维散点图</p>
+                </div>
+                <div class="chart-option selected" data-chart="wireframe3d">
+                    <h4>3D线框图</h4>
+                    <p>三维线框网格可视化</p>
+                </div>
+                <div class="chart-option selected" data-chart="map">
+                    <h4>地图可视化</h4>
+                    <p>美国城镇人口分布</p>
+                </div>
+                <div class="chart-option selected" data-chart="sine">
+                    <h4>正弦动画</h4>
+                    <p>FuncAnimation函数动画</p>
+                </div>
+                <div class="chart-option selected" data-chart="stars3d">
+                    <h4>3D星星动画</h4>
+                    <p>三维空间闪烁星星</p>
+                </div>
+                <div class="chart-option selected" data-chart="artist">
+                    <h4>Artist动画</h4>
+                    <p>艺术动画示例</p>
+                </div>
+            </div>
+        </section>
+        
+        <main class="charts-grid">
+            <div class="chart-container" data-chart="scatter3d">
+                <h3 class="chart-title">3D散点图 - mplot3d概述</h3>
+                <div id="scatter3dChart" class="plotly-chart"></div>
+            </div>
+            
+            <div class="chart-container" data-chart="wireframe3d">
+                <h3 class="chart-title">3D线框图</h3>
+                <div id="wireframe3dChart" class="plotly-chart"></div>
+            </div>
+            
+            <div class="chart-container" data-chart="map">
+                <h3 class="chart-title">地图可视化 - 美国城镇人口分布</h3>
+                <div id="mapChart" class="plotly-chart"></div>
+            </div>
+            
+            <div class="chart-container" data-chart="sine">
+                <h3 class="chart-title">正弦动画 - FuncAnimation</h3>
+                <div id="sineChart" class="plotly-chart"></div>
+            </div>
+            
+            <div class="chart-container" data-chart="stars3d">
+                <h3 class="chart-title">3D星星动画</h3>
+                <div id="stars3dChart" class="plotly-chart"></div>
+            </div>
+            
+            <div class="chart-container" data-chart="artist">
+                <h3 class="chart-title">Artist动画</h3>
+                <div id="artistChart" class="plotly-chart"></div>
+            </div>
+        </main>
+        
+        <section class="data-editor">
+            <h3 style="margin-bottom: 20px; color: #2c3e50;">📝 数据编辑器</h3>
+            <div class="control-item" style="margin-bottom: 20px;">
+                <label for="datasetSelect">选择数据集</label>
+                <select id="datasetSelect">
+                    <option value="scatter3d">3D散点图数据</option>
+                    <option value="wireframe3d">3D线框图数据</option>
+                    <option value="map">地图数据</option>
+                    <option value="sine">正弦动画数据</option>
+                </select>
+            </div>
+            
+            <table class="data-table" id="dataTable">
+                <thead>
+                    <tr id="tableHeader">
+                        <!-- 动态生成 -->
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <!-- 动态生成 -->
+                </tbody>
+            </table>
+            
+            <div class="stats-panel" id="statsPanel">
+                <!-- 动态生成统计信息 -->
+            </div>
+            
+            <div class="button-group">
+                <button onclick="updateDataFromTable()">更新图表</button>
+                <button onclick="addDataRow()" class="secondary">添加数据行</button>
+                <button onclick="randomizeData()" class="secondary">随机生成数据</button>
+                <button onclick="exportData()" class="secondary">导出CSV</button>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // 全局数据存储
+        let chartData = {
+            scatter3d: {
+                x: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+                y: [5, 6, 2, 8, 7, 3, 9, 4, 6, 5],
+                z: [3, 8, 4, 6, 9, 2, 7, 5, 8, 3]
+            },
+            wireframe3d: {
+                x: [],
+                y: [],
+                z: []
+            },
+            map: {
+                cities: ['New York', 'Los Angeles', 'Chicago', 'Houston', 'Phoenix', 'Philadelphia', 'San Antonio', 'San Diego'],
+                lat: [40.7128, 34.0522, 41.8781, 29.7604, 33.4484, 39.9526, 29.4241, 32.7157],
+                lon: [-74.0060, -118.2437, -87.6298, -95.3698, -112.0740, -75.1652, -98.4936, -117.1611],
+                population: [8336817, 3979576, 2693976, 2320268, 1680992, 1584064, 1547253, 1423851]
+            },
+            sine: {
+                t: [],
+                amplitude: []
+            }
+        };
+
+        let currentDataset = 'scatter3d';
+        let animationFrames = [];
+        let currentAnimation = null;
+
+        // 颜色方案
+        const colorSchemes = {
+            default: ['#667eea', '#764ba2', '#f093fb', '#f5576c', '#4facfe'],
+            rainbow: ['#ff0000', '#ff7f00', '#ffff00', '#00ff00', '#0000ff', '#4b0082', '#9400d3'],
+            ocean: ['#006994', '#0099cc', '#00ccff', '#66e0ff', '#b3f0ff'],
+            sunset: ['#ff6b6b', '#feca57', '#ff9ff3', '#ff6348', '#ffa502'],
+            forest: ['#27ae60', '#2ecc71', '#16a085', '#1abc9c', '#52c41a']
+        };
+
+        // 主题配置
+        const themes = {
+            default: {
+                bg: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                paper: 'white',
+                text: '#2c3e50',
+                grid: '#e1e8ed'
+            },
+            dark: {
+                bg: 'linear-gradient(135deg, #2c3e50 0%, #34495e 100%)',
+                paper: '#2c3e50',
+                text: '#ecf0f1',
+                grid: '#34495e'
+            },
+            blue: {
+                bg: 'linear-gradient(135deg, #3498db 0%, #2980b9 100%)',
+                paper: 'white',
+                text: '#2c3e50',
+                grid: '#d6eaf8'
+            },
+            green: {
+                bg: 'linear-gradient(135deg, #27ae60 0%, #229954 100%)',
+                paper: 'white',
+                text: '#2c3e50',
+                grid: '#d5f4e6'
+            }
+        };
+
+        // 初始化数据
+        function initializeData() {
+            // 生成3D线框图数据
+            for (let i = 0; i <= 20; i++) {
+                for (let j = 0; j <= 20; j++) {
+                    chartData.wireframe3d.x.push(i);
+                    chartData.wireframe3d.y.push(j);
+                    chartData.wireframe3d.z.push(Math.sin(i * 0.3) * Math.cos(j * 0.3) * 5);
+                }
+            }
+
+            // 生成正弦动画数据
+            for (let t = 0; t <= 100; t++) {
+                chartData.sine.t.push(t / 10);
+                chartData.sine.amplitude.push(Math.sin(t / 10) * 2);
+            }
+        }
+
+        // 创建3D散点图
+        function createScatter3DChart() {
+            const data = chartData.scatter3d;
+            const colors = colorSchemes[document.getElementById('colorScheme').value];
+            
+            const trace = {
+                x: data.x,
+                y: data.y,
+                z: data.z,
+                mode: 'markers',
+                marker: {
+                    size: 8,
+                    color: data.z,
+                    colorscale: 'Viridis',
+                    showscale: true,
+                    colorbar: {
+                        title: 'Z值',
+                        titleside: 'right'
+                    }
+                },
+                type: 'scatter3d',
+                name: '3D散点数据'
+            };
+
+            const layout = {
+                title: '3D散点图 - mplot3d概述',
+                scene: {
+                    xaxis: { title: 'X轴' },
+                    yaxis: { title: 'Y轴' },
+                    zaxis: { title: 'Z轴' }
+                },
+                paper_bgcolor: themes[document.getElementById('themeSelect').value].paper,
+                font: {
+                    family: document.getElementById('fontSelect').value,
+                    color: themes[document.getElementById('themeSelect').value].text
+                },
+                margin: { l: 0, r: 0, t: 30, b: 0 }
+            };
+
+            Plotly.newPlot('scatter3dChart', [trace], layout, {
+                responsive: true,
+                displayModeBar: true
+            });
+        }
+
+        // 创建3D线框图
+        function createWireframe3DChart() {
+            const data = chartData.wireframe3d;
+            const colors = colorSchemes[document.getElementById('colorScheme').value];
+            
+            const trace = {
+                x: data.x,
+                y: data.y,
+                z: data.z,
+                type: 'surface',
+                colorscale: 'Viridis',
+                showscale: true,
+                colorbar: {
+                    title: '高度',
+                    titleside: 'right'
+                }
+            };
+
+            const layout = {
+                title: '3D线框图',
+                scene: {
+                    xaxis: { title: 'X轴' },
+                    yaxis: { title: 'Y轴' },
+                    zaxis: { title: 'Z轴' }
+                },
+                paper_bgcolor: themes[document.getElementById('themeSelect').value].paper,
+                font: {
+                    family: document.getElementById('fontSelect').value,
+                    color: themes[document.getElementById('themeSelect').value].text
+                },
+                margin: { l: 0, r: 0, t: 30, b: 0 }
+            };
+
+            Plotly.newPlot('wireframe3dChart', [trace], layout, {
+                responsive: true,
+                displayModeBar: true
+            });
+        }
+
+        // 创建地图可视化
+        function createMapChart() {
+            const data = chartData.map;
+            const colors = colorSchemes[document.getElementById('colorScheme').value];
+            
+            const trace = {
+                type: 'scattergeo',
+                locationmode: 'USA-states',
+                lat: data.lat,
+                lon: data.lon,
+                text: data.cities.map((city, i) => 
+                    `${city}<br>人口: ${data.population[i].toLocaleString()}`
+                ),
+                mode: 'markers',
+                marker: {
+                    size: data.population.map(p => p / 200000),
+                    color: data.population,
+                    colorscale: 'Viridis',
+                    showscale: true,
+                    colorbar: {
+                        title: '人口数量',
+                        titleside: 'right'
+                    },
+                    line: {
+                        color: 'black',
+                        width: 1
+                    }
+                },
+                name: '城镇人口'
+            };
+
+            const layout = {
+                title: '美国城镇人口分布地图',
+                geo: {
+                    scope: 'usa',
+                    projection: { type: 'albers usa' },
+                    showland: true,
+                    landcolor: themes[document.getElementById('themeSelect').value].paper,
+                    bgcolor: themes[document.getElementById('themeSelect').value].bg
+                },
+                paper_bgcolor: themes[document.getElementById('themeSelect').value].paper,
+                font: {
+                    family: document.getElementById('fontSelect').value,
+                    color: themes[document.getElementById('themeSelect').value].text
+                },
+                margin: { l: 0, r: 0, t: 30, b: 0 }
+            };
+
+            Plotly.newPlot('mapChart', [trace], layout, {
+                responsive: true,
+                displayModeBar: true
+            });
+        }
+
+        // 创建正弦动画
+        function createSineChart() {
+            const data = chartData.sine;
+            const colors = colorSchemes[document.getElementById('colorScheme').value];
+            
+            const trace = {
+                x: data.t,
+                y: data.amplitude,
+                type: 'scatter',
+                mode: 'lines',
+                line: {
+                    color: colors[0],
+                    width: 3
+                },
+                name: '正弦波'
+            };
+
+            const layout = {
+                title: '正弦动画 - FuncAnimation',
+                xaxis: { title: '时间 (t)' },
+                yaxis: { title: '振幅' },
+                paper_bgcolor: themes[document.getElementById('themeSelect').value].paper,
+                font: {
+                    family: document.getElementById('fontSelect').value,
+                    color: themes[document.getElementById('themeSelect').value].text
+                },
+                margin: { l: 50, r: 20, t: 30, b: 50 }
+            };
+
+            Plotly.newPlot('sineChart', [trace], layout, {
+                responsive: true,
+                displayModeBar: true
+            });
+        }
+
+        // 创建3D星星动画
+        function createStars3DChart() {
+            const numStars = 100;
+            const x = [], y = [], z = [];
+            
+            for (let i = 0; i < numStars; i++) {
+                x.push(Math.random() * 10 - 5);
+                y.push(Math.random() * 10 - 5);
+                z.push(Math.random() * 10 - 5);
+            }
+
+            const trace = {
+                x: x,
+                y: y,
+                z: z,
+                mode: 'markers',
+                marker: {
+                    size: Math.random() * 10 + 5,
+                    color: Math.random() * 100,
+                    colorscale: 'Viridis',
+                    showscale: true,
+                    symbol: 'star'
+                },
+                type: 'scatter3d',
+                name: '闪烁星星'
+            };
+
+            const layout = {
+                title: '3D星星动画',
+                scene: {
+                    xaxis: { title: 'X轴' },
+                    yaxis: { title: 'Y轴' },
+                    zaxis: { title: 'Z轴' }
+                },
+                paper_bgcolor: themes[document.getElementById('themeSelect').value].paper,
+                font: {
+                    family: document.getElementById('fontSelect').value,
+                    color: themes[document.getElementById('themeSelect').value].text
+                },
+                margin: { l: 0, r: 0, t: 30, b: 0 }
+            };
+
+            Plotly.newPlot('stars3dChart', [trace], layout, {
+                responsive: true,
+                displayModeBar: true
+            });
+        }
+
+        // 创建Artist动画
+        function createArtistChart() {
+            const numFrames = 50;
+            const animationData = [];
+            
+            for (let frame = 0; frame < numFrames; frame++) {
+                const t = frame / 10;
+                const x = [];
+                const y = [];
+                
+                for (let i = 0; i <= 20; i++) {
+                    x.push(i);
+                    y.push(Math.sin(i * 0.5 + t) * 3 + Math.random() * 0.5);
+                }
+                
+                animationData.push({
+                    x: x,
+                    y: y,
+                    type: 'scatter',
+                    mode: 'lines+markers',
+                    line: { color: `hsl(${frame * 7}, 70%, 50%)`, width: 3 },
+                    marker: { size: 6 }
+                });
+            }
+
+            const layout = {
+                title: 'Artist动画 - 多帧动画效果',
+                xaxis: { title: 'X轴' },
+                yaxis: { title: 'Y轴' },
+                paper_bgcolor: themes[document.getElementById('themeSelect').value].paper,
+                font: {
+                    family: document.getElementById('fontSelect').value,
+                    color: themes[document.getElementById('themeSelect').value].text
+                },
+                margin: { l: 50, r: 20, t: 30, b: 50 },
+                updatemenus: [{
+                    type: 'buttons',
+                    buttons: [{
+                        label: '播放',
+                        method: 'animate',
+                        args: [null, { frame: { duration: 100 } }]
+                    }]
+                }]
+            };
+
+            Plotly.newPlot('artistChart', [animationData[0]], layout, {
+                responsive: true,
+                displayModeBar: true
+            });
+        }
+
+        // 更新所有图表
+        function updateAllCharts() {
+            const selectedCharts = Array.from(document.querySelectorAll('.chart-option.selected'))
+                .map(el => el.dataset.chart);
+
+            // 显示/隐藏图表容器
+            document.querySelectorAll('.chart-container').forEach(container => {
+                const chartType = container.dataset.chart;
+                if (selectedCharts.includes(chartType)) {
+                    container.style.display = 'block';
+                } else {
+                    container.style.display = 'none';
+                }
+            });
+
+            // 重新创建选中的图表
+            if (selectedCharts.includes('scatter3d')) createScatter3DChart();
+            if (selectedCharts.includes('wireframe3d')) createWireframe3DChart();
+            if (selectedCharts.includes('map')) createMapChart();
+            if (selectedCharts.includes('sine')) createSineChart();
+            if (selectedCharts.includes('stars3d')) createStars3DChart();
+            if (selectedCharts.includes('artist')) createArtistChart();
+        }
+
+        // 更新数据表格
+        function updateDataTable() {
+            const dataset = document.getElementById('datasetSelect').value;
+            const data = chartData[dataset];
+            const tableHeader = document.getElementById('tableHeader');
+            const tableBody = document.getElementById('tableBody');
+
+            // 清空表格
+            tableHeader.innerHTML = '';
+            tableBody.innerHTML = '';
+
+            // 根据数据类型创建表头
+            if (dataset === 'scatter3d') {
+                tableHeader.innerHTML = '<th>X坐标</th><th>Y坐标</th><th>Z坐标</th>';
+                data.x.forEach((x, i) => {
+                    const row = `<tr>
+                        <td><input type="number" value="${x}" onchange="updateTableValue('x', ${i}, this.value)"></td>
+                        <td><input type="number" value="${data.y[i]}" onchange="updateTableValue('y', ${i}, this.value)"></td>
+                        <td><input type="number" value="${data.z[i]}" onchange="updateTableValue('z', ${i}, this.value)"></td>
+                    </tr>`;
+                    tableBody.innerHTML += row;
+                });
+            } else if (dataset === 'map') {
+                tableHeader.innerHTML = '<th>城市</th><th>纬度</th><th>经度</th><th>人口</th>';
+                data.cities.forEach((city, i) => {
+                    const row = `<tr>
+                        <td><input type="text" value="${city}" onchange="updateTableValue('city', ${i}, this.value)"></td>
+                        <td><input type="number" step="0.0001" value="${data.lat[i]}" onchange="updateTableValue('lat', ${i}, this.value)"></td>
+                        <td><input type="number" step="0.0001" value="${data.lon[i]}" onchange="updateTableValue('lon', ${i}, this.value)"></td>
+                        <td><input type="number" value="${data.population[i]}" onchange="updateTableValue('population', ${i}, this.value)"></td>
+                    </tr>`;
+                    tableBody.innerHTML += row;
+                });
+            } else if (dataset === 'sine') {
+                tableHeader.innerHTML = '<th>时间</th><th>振幅</th>';
+                data.t.forEach((t, i) => {
+                    const row = `<tr>
+                        <td><input type="number" step="0.1" value="${t}" onchange="updateTableValue('t', ${i}, this.value)"></td>
+                        <td><input type="number" step="0.1" value="${data.amplitude[i]}" onchange="updateTableValue('amplitude', ${i}, this.value)"></td>
+                    </tr>`;
+                    tableBody.innerHTML += row;
+                });
+            }
+
+            updateStats();
+        }
+
+        // 更新表格值
+        function updateTableValue(field, index, value) {
+            const dataset = document.getElementById('datasetSelect').value;
+            if (field === 'city') {
+                chartData[dataset].cities[index] = value;
+            } else {
+                chartData[dataset][field][index] = parseFloat(value) || 0;
+            }
+            updateStats();
+        }
+
+        // 更新统计信息
+        function updateStats() {
+            const dataset = document.getElementById('datasetSelect').value;
+            const data = chartData[dataset];
+            const statsPanel = document.getElementById('statsPanel');
+
+            let statsHTML = '';
+            
+            if (dataset === 'scatter3d') {
+                const avgX = data.x.reduce((a, b) => a + b) / data.x.length;
+                const avgY = data.y.reduce((a, b) => a + b) / data.y.length;
+                const avgZ = data.z.reduce((a, b) => a + b) / data.z.length;
+                
+                statsHTML = `
+                    <div class="stat-item">
+                        <div class="stat-value">${data.x.length}</div>
+                        <div class="stat-label">数据点数</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">${avgX.toFixed(2)}</div>
+                        <div class="stat-label">X平均值</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">${avgY.toFixed(2)}</div>
+                        <div class="stat-label">Y平均值</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">${avgZ.toFixed(2)}</div>
+                        <div class="stat-label">Z平均值</div>
+                    </div>
+                `;
+            } else if (dataset === 'map') {
+                const totalPop = data.population.reduce((a, b) => a + b);
+                const avgPop = totalPop / data.population.length;
+                
+                statsHTML = `
+                    <div class="stat-item">
+                        <div class="stat-value">${data.cities.length}</div>
+                        <div class="stat-label">城市数量</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">${totalPop.toLocaleString()}</div>
+                        <div class="stat-label">总人口</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">${avgPop.toLocaleString()}</div>
+                        <div class="stat-label">平均人口</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">${Math.max(...data.population).toLocaleString()}</div>
+                        <div class="stat-label">最大人口</div>
+                    </div>
+                `;
+            }
+
+            statsPanel.innerHTML = statsHTML;
+        }
+
+        // 从表格更新图表
+        function updateDataFromTable() {
+            updateAllCharts();
+        }
+
+        // 添加数据行
+        function addDataRow() {
+            const dataset = document.getElementById('datasetSelect').value;
+            const data = chartData[dataset];
+            
+            if (dataset === 'scatter3d') {
+                data.x.push(Math.random() * 10);
+                data.y.push(Math.random() * 10);
+                data.z.push(Math.random() * 10);
+            } else if (dataset === 'map') {
+                data.cities.push('新城市');
+                data.lat.push(Math.random() * 40 + 25);
+                data.lon.push(Math.random() * -60 - 120);
+                data.population.push(Math.floor(Math.random() * 5000000));
+            } else if (dataset === 'sine') {
+                const lastT = data.t[data.t.length - 1];
+                data.t.push(lastT + 0.1);
+                data.amplitude.push(Math.sin(lastT + 0.1) * 2);
+            }
+            
+            updateDataTable();
+        }
+
+        // 随机生成数据
+        function randomizeData() {
+            const dataset = document.getElementById('datasetSelect').value;
+            const data = chartData[dataset];
+            
+            if (dataset === 'scatter3d') {
+                for (let i = 0; i < data.x.length; i++) {
+                    data.x[i] = Math.random() * 10;
+                    data.y[i] = Math.random() * 10;
+                    data.z[i] = Math.random() * 10;
+                }
+            } else if (dataset === 'sine') {
+                for (let i = 0; i < data.t.length; i++) {
+                    data.amplitude[i] = Math.sin(data.t[i]) * (Math.random() * 2 + 1);
+                }
+            }
+            
+            updateDataTable();
+        }
+
+        // 导出数据
+        function exportData() {
+            const dataset = document.getElementById('datasetSelect').value;
+            const data = chartData[dataset];
+            
+            let csv = '';
+            if (dataset === 'scatter3d') {
+                csv = 'X,Y,Z\n';
+                for (let i = 0; i < data.x.length; i++) {
+                    csv += `${data.x[i]},${data.y[i]},${data.z[i]}\n`;
+                }
+            } else if (dataset === 'map') {
+                csv = 'City,Latitude,Longitude,Population\n';
+                for (let i = 0; i < data.cities.length; i++) {
+                    csv += `${data.cities[i]},${data.lat[i]},${data.lon[i]},${data.population[i]}\n`;
+                }
+            } else if (dataset === 'sine') {
+                csv = 'Time,Amplitude\n';
+                for (let i = 0; i < data.t.length; i++) {
+                    csv += `${data.t[i]},${data.amplitude[i]}\n`;
+                }
+            }
+            
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `${dataset}_data.csv`;
+            link.click();
+        }
+
+        // 事件监听器
+        document.addEventListener('DOMContentLoaded', function() {
+            // 初始化数据
+            initializeData();
+            
+            // 创建初始图表
+            updateAllCharts();
+            
+            // 初始化数据表格
+            updateDataTable();
+            
+            // 图表选择器事件
+            document.querySelectorAll('.chart-option').forEach(option => {
+                option.addEventListener('click', function() {
+                    this.classList.toggle('selected');
+                    updateAllCharts();
+                });
+            });
+            
+            // 主题变化事件
+            document.getElementById('themeSelect').addEventListener('change', updateAllCharts);
+            document.getElementById('fontSelect').addEventListener('change', updateAllCharts);
+            document.getElementById('colorScheme').addEventListener('change', updateAllCharts);
+            document.getElementById('animationSpeed').addEventListener('change', updateAllCharts);
+            
+            // 数据集选择事件
+            document.getElementById('datasetSelect').addEventListener('change', updateDataTable);
+        });
+    </script>
+</body>
+</html>
